@@ -1,35 +1,97 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DeepSeek AI — NHUBCODE</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat AI</title>
 <style>
-:root{--bg:#0b0a12;--panel:#13111e;--line:#29243a;--purple:#782cff;--purple2:#a56aff;--text:#f4efff;--muted:#a59bbd}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Inter,system-ui,Arial;height:100vh}
-.app{display:flex;height:100vh}.side{width:270px;background:#100e19;border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:16px}
-.brand{font-size:23px;font-weight:800;display:flex;align-items:center;gap:10px}.logo{background:linear-gradient(135deg,#9d5cff,#5a16db);border-radius:13px;padding:10px}
-.sub{font-size:12px;color:var(--muted);margin:4px 0 18px 48px}.new{border:0;background:linear-gradient(120deg,#7025ec,#4b159f);color:white;padding:13px;border-radius:12px;font-weight:700;cursor:pointer}
-.nav{padding:11px;color:#c9bfdf;border-radius:9px;cursor:pointer}.nav:hover{background:#201a30}.quota{margin-top:auto;border:1px solid var(--line);border-radius:14px;padding:15px;background:#191525}.quota b{font-size:19px}.status{color:#52e6a0;font-size:12px;margin-top:10px}
-.main{flex:1;display:flex;flex-direction:column;min-width:0}.top{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:flex-end;padding:0 24px}.model{background:#211634;border:1px solid #5c2b9f;color:#eee;padding:11px 16px;border-radius:30px}
-.chat{flex:1;overflow:auto;padding:28px max(20px,calc((100% - 850px)/2));}.welcome{text-align:center;margin:12vh auto 0;max-width:540px}.welcome .big{font-size:42px;margin-bottom:10px}.welcome h1{font-size:29px}.welcome p{color:var(--muted);line-height:1.6}
-.msg{display:flex;margin:22px 0;gap:12px;align-items:flex-start}.avatar{width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:#6d25d8;flex-shrink:0}.bubble{max-width:calc(100% - 45px);background:#1b1827;border:1px solid #282337;border-radius:15px;padding:14px 17px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.user{justify-content:flex-end}.user .bubble{background:linear-gradient(120deg,#6422d5,#4a1ca0);border:0}.user .avatar{order:2;background:#302844}.bubble pre{background:#0d0b14;border:1px solid #302a41;padding:12px;border-radius:10px;overflow:auto}.bubble code{font-family:ui-monospace,monospace}
-.composer-wrap{padding:16px 20px 24px;border-top:1px solid var(--line)}.composer{max-width:900px;margin:auto;display:flex;gap:10px;background:#171421;border:1px solid #6c36b0;border-radius:16px;padding:8px}.composer textarea{flex:1;background:transparent;border:0;outline:0;color:white;resize:none;padding:12px;font:inherit;max-height:150px}.send{width:48px;border:0;border-radius:12px;background:linear-gradient(135deg,#8d40ff,#5c1bd5);color:white;font-size:22px;cursor:pointer}.send:disabled{opacity:.5}.foot{text-align:center;color:#766d89;font-size:11px;margin-top:8px}
-@media(max-width:700px){.side{width:64px;padding:12px 8px}.brand{font-size:0;justify-content:center}.logo{padding:8px}.sub,.nav,.quota{display:none}.new{font-size:0;padding:13px}.new:after{content:"＋";font-size:20px}.top{height:60px;padding:0 12px}.model{font-size:12px}.chat{padding:18px 12px}.welcome{margin-top:9vh}.welcome h1{font-size:24px}.composer-wrap{padding:10px}.bubble{padding:12px}}
+:root{--bg:#eef3f1;--card:#fff;--ink:#14231f;--line:#cbd8d3;--me:#0f6b57;--meink:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101a18;--card:#1a2724;--ink:#e6efec;--line:#31443e;--me:#63c7ac;--meink:#06231c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main,footer{width:100%;max-width:760px;margin:0 auto;padding:12px 16px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:start}
+h1{font-size:20px;margin:0}
+summary{cursor:pointer}
+details[open]{flex-basis:100%}
+label{display:block;margin-top:8px;font-size:14px}
+input,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card)}
+input{width:100%}
+button{cursor:pointer}
+main{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 14px;border-radius:14px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:var(--me);color:var(--meink)}
+.assistant{align-self:flex-start}
+footer{display:flex;gap:8px}
+textarea{flex:1;resize:none}
+#send{background:var(--me);color:var(--meink)}
 </style>
 </head>
-<body><div class="app">
-<aside class="side"><div><div class="brand"><span class="logo">✦</span> DeepSeek AI</div><div class="sub">Powered by NHUBCODE</div></div>
-<button class="new" id="newChat">＋　Cuộc trò chuyện mới</button><div class="nav">◷　Chat AI</div><div class="nav">⚙　Cài đặt</div>
-<div class="quota"><div style="color:var(--muted);font-size:12px">MODEL ĐANG DÙNG</div><b style="font-size:14px">DeepSeek V4.1 Flash</b><div class="status">● API proxy đã cấu hình</div></div></aside>
-<main class="main"><header class="top"><div class="model">✦ deepseek-v4.1-flash-1214</div></header>
-<section class="chat" id="chat"><div class="welcome" id="welcome"><div class="big">✦</div><h1>Xin chào! Mình có thể giúp gì?</h1><p>Chat AI bằng DeepSeek V4.1 Flash<br>Powered by NHUBCODE API</p></div></section>
-<div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="Nhập tin nhắn của bạn..."></textarea><button class="send" id="send" title="Gửi">➤</button></div><div class="foot">AI có thể mắc lỗi. Không nhập thông tin bí mật.</div></div></main></div>
+<body>
+<header>
+  <h1>Chat AI</h1>
+  <button id="clear">Cuộc trò chuyện mới</button>
+  <details id="cfg" open>
+    <summary>Cài đặt API</summary>
+    <label>Địa chỉ API (Base URL)<input id="url" value="https://api.nhubcode.io.vn/v1"></label>
+    <label>API key<input id="key" type="password" autocomplete="off"></label>
+    <label>Tên model<input id="model" value="deepseek-v4.1-flash-1214"></label>
+    <p><a href="https://api.nhubcode.io.vn/check" target="_blank" rel="noopener" style="color:inherit">Kiểm tra quota còn lại (gói 10M token)</a></p>
+  </details>
+</header>
+<main id="log" aria-live="polite"><div class="m assistant">Nhập API key ở trên, rồi gửi tin nhắn để bắt đầu.</div></main>
+<footer>
+  <textarea id="text" rows="2" placeholder="Nhập tin nhắn (Enter để gửi)"></textarea>
+  <button id="send">Gửi</button>
+</footer>
 <script>
-const chat=document.getElementById('chat'), input=document.getElementById('prompt'), send=document.getElementById('send');
-let messages=[];
-function add(role,text){const row=document.createElement('div');row.className='msg '+(role==='user'?'user':'');const av=document.createElement('div');av.className='avatar';av.textContent=role==='user'?'●':'✦';const b=document.createElement('div');b.className='bubble';b.textContent=text;row.append(av,b);chat.append(row);chat.scrollTop=chat.scrollHeight;return b}
-async function submit(){const text=input.value.trim();if(!text||send.disabled)return;document.getElementById('welcome')?.remove();input.value='';input.style.height='auto';messages.push({role:'user',content:text});add('user',text);const bubble=add('assistant','Đang trả lời…');send.disabled=true;
-try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});const data=await r.json();if(!r.ok)throw Error(data.error||'API error');const answer=data.choices?.[0]?.message?.content||'API không trả về nội dung.';bubble.textContent=answer;messages.push({role:'assistant',content:answer})}catch(e){bubble.textContent='Lỗi: '+e.message+'\nKiểm tra API key và cấu hình Vercel.';messages.pop()}finally{send.disabled=false;input.focus()}}
-send.onclick=submit;input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
-document.getElementById('newChat').onclick=()=>{messages=[];chat.innerHTML='<div class="welcome" id="welcome"><div class="big">✦</div><h1>Xin chào! Mình có thể giúp gì?</h1><p>Chat AI bằng DeepSeek V4.1 Flash<br>Powered by NHUBCODE API</p></div>';input.focus()};
-</script></body></html>
+const $ = id => document.getElementById(id);
+let history = [], busy = false;
+// Chạy qua server.js thì gọi qua máy chủ trung gian
+const viaProxy = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+// Chỉ nhớ URL và model, không lưu key
+for (const k of ['url','model']) {
+  try { $(k).value = localStorage.getItem(k) || $(k).value; } catch {}
+  $(k).onchange = () => { try { localStorage.setItem(k, $(k).value); } catch {} };
+}
+if (viaProxy) $('url').value = '/v1';
+function add(role, content) {
+  const d = document.createElement('div');
+  d.className = 'm ' + role;
+  d.textContent = content;
+  $('log').append(d);
+  $('log').scrollTop = $('log').scrollHeight;
+  return d;
+}
+async function send() {
+  const text = $('text').value.trim();
+  const key = $('key').value.trim(), model = $('model').value.trim();
+  if (!text || busy) return;
+  if (!key || !model) { $('cfg').open = true; add('assistant', 'Bạn cần nhập API key và tên model trước.'); return; }
+  busy = true; $('send').disabled = true; $('cfg').open = false;
+  $('text').value = '';
+  add('user', text);
+  const msgs = history, question = { role: 'user', content: text };
+  const out = add('assistant', 'Đang trả lời…');
+  try {
+    const res = await fetch($('url').value.trim().replace(/\/+$/, '') + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model, messages: [...msgs, question] })
+    });
+    if (!res.ok) throw new Error('Lỗi ' + res.status + ': ' + (await res.text()).slice(0, 300));
+    const answer = (await res.json()).choices[0].message.content;
+    out.textContent = answer;
+    msgs.push(question, { role: 'assistant', content: answer });
+  } catch (e) {
+    out.textContent = 'Không gọi được API. Kiểm tra địa chỉ, key và model.\n' + e.message;
+    $('text').value = text;
+  }
+  busy = false; $('send').disabled = false;
+}
+$('send').onclick = send;
+$('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+$('clear').onclick = () => { history = []; $('log').replaceChildren(); };
+</script>
+</body>
+</html>
