@@ -119,7 +119,8 @@ footer{flex-wrap:wrap}
 .opts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px}
 .opts label{display:flex;gap:5px;align-items:center;margin:0}
 .opts input{width:auto;margin:0}
-#attach{padding:4px 12px}
+#attach,#draw{padding:4px 12px}
+.m img{display:block;width:min(100%,480px);border-radius:14px}
 </style>
 </head>
 <body>
@@ -128,7 +129,7 @@ footer{flex-wrap:wrap}
   <button id="new">Chat mới</button>
   <div class="bar"><select id="chats" aria-label="Các cuộc trò chuyện"></select><button id="del">Xóa</button></div>
   <details id="cfg">
-    <summary>Cài đặt API (bản 5)</summary>
+    <summary>Cài đặt API (bản 6)</summary>
     <label>Địa chỉ API (Base URL)<input id="url" value="https://api.nhubcode.io.vn/v1"></label>
     <label>API key<input id="key" type="password" autocomplete="off"></label>
     <label class="check"><input id="remember" type="checkbox">Nhớ API key trên máy này</label>
@@ -140,9 +141,10 @@ footer{flex-wrap:wrap}
 <footer>
   <div class="opts">
     <button id="attach">📎 Gửi file</button>
+    <button id="draw">🎨 Tạo ảnh</button>
     <label><input id="deep" type="checkbox"> Suy nghĩ sâu</label>
     <label><input id="search" type="checkbox"> Tra Wikipedia</label>
-    <input id="file" type="file" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.java,.c,.cpp,.xml,.log">
+    <input id="file" type="file" hidden accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.css,.js,.py,.java,.c,.cpp,.xml,.log">
   </div>
   <textarea id="text" rows="1" placeholder="Nhập tin nhắn (Enter để gửi)"></textarea>
   <button id="send">Gửi</button>
@@ -257,9 +259,57 @@ $('file').onchange = async () => {
   const f = $('file').files[0];
   $('file').value = '';
   if (!f) return;
-  const body = await f.text();
+  let body;
+  try { body = await readFile(f); }
+  catch { return alert('Không đọc được file này.'); }
+  if (!body.trim()) return alert('File không có chữ (có thể là ảnh chụp/scan).');
   if (body.length > 30000 || body.includes('\u0000')) return alert('Chỉ nhận file chữ, tối đa 30.000 ký tự.');
   setFile({ name: f.name, body });
+};
+const loadScript = src => new Promise((ok, fail) => {
+  const el = document.createElement('script');
+  el.src = src; el.onload = ok; el.onerror = fail;
+  document.head.append(el);
+});
+async function readFile(f) {
+  const cdn = 'https://cdnjs.cloudflare.com/ajax/libs/';
+  if (/\.pdf$/i.test(f.name)) {
+    await loadScript(cdn + 'pdf.js/3.11.174/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = cdn + 'pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;
+    let text = '';
+    for (let i = 1; i <= pdf.numPages && text.length <= 30000; i++) {
+      const page = await (await pdf.getPage(i)).getTextContent();
+      text += page.items.map(x => x.str).join(' ') + '\n';
+    }
+    return text;
+  }
+  if (/\.docx$/i.test(f.name)) {
+    await loadScript(cdn + 'mammoth/1.6.0/mammoth.browser.min.js');
+    return (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+  }
+  return f.text();
+}
+// Tạo ảnh bằng Pollinations (miễn phí, không cần key)
+function showImage(el, url) {
+  el.textContent = 'Đang vẽ…';
+  const img = new Image();
+  img.alt = 'Ảnh do AI tạo';
+  img.onload = () => { el.textContent = ''; el.append(img); $('log').scrollTop = $('log').scrollHeight; };
+  img.onerror = () => el.textContent = 'Chưa tạo được ảnh. Đợi khoảng 15 giây rồi thử lại.';
+  img.src = url;
+}
+$('draw').onclick = () => {
+  const q = $('text').value.trim();
+  if (busy) return;
+  if (!q) return alert('Gõ mô tả ảnh vào ô nhập, rồi bấm Tạo ảnh.');
+  if (!history.length) { $('log').replaceChildren(); current.title = q.slice(0, 30); }
+  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(q) + '?seed=' + Date.now() % 100000;
+  add('user', '🎨 ' + q);
+  showImage(add('assistant', ''), url);
+  history.push({ role: 'user', content: 'Vẽ: ' + q, show: '🎨 ' + q }, { role: 'assistant', content: '(đã tạo một ảnh)', image: url });
+  $('text').value = '';
+  save(); refreshList();
 };
 async function wiki(q) {
   try {
@@ -372,6 +422,7 @@ function open_(chat) {
   history.forEach(m => {
     const el = add(m.role, m.show || m.content);
     if (m.meta) el.dataset.meta = m.meta;
+    if (m.image) return showImage(el, m.image);
     if (m.role === 'assistant') { render(el, m.content); copyButton(el, m.content); }
   });
 }
