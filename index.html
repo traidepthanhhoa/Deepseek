@@ -6,7 +6,7 @@
 <title>Duckie A.I</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ffc83d">
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fffdf7;--card:#fff;--ink:#2a2833;--soft:#77737f;--line:#efe8d8;--me:#ffc83d;--meink:#3a2a00;--sun:#ffb020;color-scheme:light}
@@ -102,11 +102,11 @@ header{padding-block:6px}
 </head>
 <body>
 <header>
-  <h1><img src="/icon-192.png" alt="">Duckie A.I</h1>
+  <h1><img src="https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png" alt="" onerror="this.onerror=null;this.src=DUCK">Duckie A.I</h1>
   <button id="new" data-i="new">Chat mới</button>
   <div class="bar"><select id="chats" aria-label="Các cuộc trò chuyện"></select><button id="del" data-i="del">Xóa</button></div>
   <details id="cfg">
-    <summary>Cài đặt API (bản 15)</summary>
+    <summary>Cài đặt API (bản 17)</summary>
     <label>Địa chỉ API (Base URL)<input id="url" value="https://api.nhubcode.io.vn/v1"></label>
     <label>API key<input id="key" type="password" autocomplete="off"></label>
     <label class="check"><input id="remember" type="checkbox">Nhớ API key trên máy này</label>
@@ -130,6 +130,10 @@ header{padding-block:6px}
 </footer>
 <script>
 const $ = id => document.getElementById(id);
+// Logo dự phòng: hiện khi không tìm thấy /icon-192.png (mở file trực tiếp hoặc host chưa có icon)
+const DUCK = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#ffc83d"/><ellipse cx="29" cy="42" rx="18" ry="13" fill="#fff"/><circle cx="37" cy="25" r="12" fill="#fff"/><path d="M47 24l11 4-11 5z" fill="#ff7a29"/><circle cx="40" cy="22" r="2.2" fill="#2a2833"/></svg>');
+for (const im of document.querySelectorAll('h1 img')) if (im.complete && !im.naturalWidth) im.src = DUCK;
+document.querySelector('link[rel=icon]').onerror = e => e.target.href = DUCK;
 let hist = [], busy = false, ctl = new AbortController(), again = null, attached = null;
 const CODE = { role: 'system', content: 'Khi người dùng cần code: viết code đầy đủ, chạy được ngay, tuyệt đối không rút gọn bằng "..." hay "phần còn lại giữ nguyên". Mỗi file một khối ```ngôn_ngữ riêng, dòng đầu của khối là chú thích dạng "file: ten-file.ext". Sau code giải thích ngắn gọn, nêu cách chạy nếu cần. Khi sửa lỗi, nói rõ nguyên nhân trước.' };
 const PERSONA = { role: 'system', content: 'Bạn là Duckie, trợ lý AI hình chú vịt vui vẻ, thân thiện. Trả lời bằng ngôn ngữ của người dùng, ngắn gọn, đi thẳng vào ý chính. Khi được yêu cầu làm web, trả về một file HTML hoàn chỉnh (gồm cả CSS và JS) trong khối ```html.' };
