@@ -8,8 +8,11 @@ module.exports = async (req, res) => {
       body: JSON.stringify(req.body)
     });
     res.setHeader('Content-Type', r.headers.get('content-type') || 'application/json');
-    res.status(r.status).send(await r.text());
+    res.status(r.status);
+    for await (const chunk of r.body) res.write(chunk);
+    res.end();
   } catch (e) {
+    if (res.headersSent) return res.end();
     res.status(502).send('Vercel không kết nối được tới API: ' + e.message);
   }
 };
