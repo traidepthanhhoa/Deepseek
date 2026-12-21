@@ -105,6 +105,14 @@ main{min-height:0;overflow-y:auto;padding-bottom:40px}
 main>*{flex-shrink:0}
 textarea{max-height:30dvh}
 @media(max-width:799px){header{max-height:35dvh}}
+textarea{field-sizing:content;min-height:44px}
+@media(max-height:560px){
+main{padding-top:8px;padding-bottom:12px}
+footer{margin-bottom:6px;padding:4px 6px}
+#send{padding:8px 18px}
+.hello>img,.hello h2{display:none}
+header{padding-block:6px}
+}
 </style>
 </head>
 <body>
@@ -123,7 +131,7 @@ textarea{max-height:30dvh}
 </header>
 <main id="log" aria-live="polite"></main>
 <footer>
-  <textarea id="text" rows="3" placeholder="Nhập tin nhắn (Enter để gửi)"></textarea>
+  <textarea id="text" rows="1" placeholder="Nhập tin nhắn (Enter để gửi)"></textarea>
   <button id="send">Gửi</button>
 </footer>
 <script>
@@ -187,6 +195,7 @@ async function send() {
   if (!key || !model) { $('cfg').open = true; add('assistant', 'Bạn cần nhập API key và tên model trước.'); return; }
   busy = true; lock(true); $('send').disabled = true; $('cfg').open = false;
   $('text').value = '';
+  if (matchMedia('(pointer:coarse)').matches) $('text').blur();
   const mine = $('log').lastChild;
   const sentAt = stamp(mine), start = Date.now();
   if (!history.length) { current.title = text.slice(0, 30); $('log').replaceChildren(add('user', text)); refreshList(); }
