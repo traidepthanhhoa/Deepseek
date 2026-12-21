@@ -137,7 +137,7 @@ header{padding-block:6px}
 <script>
 const $ = id => document.getElementById(id);
 let history = [], busy = false;
-const PERSONA = { role: 'system', content: 'Bạn là Duckie, trợ lý AI hình chú vịt vui vẻ, thân thiện. Trả lời bằng ngôn ngữ của người dùng, ngắn gọn, đi thẳng vào ý chính.' }; lock(false);
+const PERSONA = { role: 'system', content: 'Bạn là Duckie, trợ lý AI hình chú vịt vui vẻ, thân thiện. Trả lời bằng ngôn ngữ của người dùng, ngắn gọn, đi thẳng vào ý chính.' };
 // Chạy qua server.js thì gọi qua máy chủ trung gian
 const viaProxy = location.protocol.startsWith('http');
 // Chỉ nhớ URL và model, không lưu key
@@ -188,6 +188,19 @@ async function receive(res, out) {
   }
   return readAnswer(raw + decoder.decode());
 }
+function stamp(el, secs) {
+  const t = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  return el.dataset.meta = secs ? t + ', trả lời trong ' + secs + ' giây' : t;
+}
+function copyButton(el, text) {
+  const b = document.createElement('button');
+  b.className = 'copy'; b.textContent = 'Sao chép';
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Đã sao chép'; }
+    catch { b.textContent = 'Không sao chép được'; }
+  };
+  el.append(b);
+}
 async function send() {
   const text = $('text').value.trim();
   const key = $('key').value.trim(), model = $('model').value.trim();
@@ -196,10 +209,9 @@ async function send() {
   busy = true; lock(true); $('send').disabled = true; $('cfg').open = false;
   $('text').value = '';
   if (matchMedia('(pointer:coarse)').matches) $('text').blur();
-  const mine = $('log').lastChild;
-  const sentAt = stamp(mine), start = Date.now();
   if (!history.length) { current.title = text.slice(0, 30); $('log').replaceChildren(add('user', text)); refreshList(); }
   else add('user', text);
+  const sentAt = stamp($('log').lastChild), start = Date.now();
   const msgs = history, question = { role: 'user', content: text };
   const out = add('assistant', '');
   out.classList.add('typing');
@@ -227,7 +239,7 @@ async function send() {
   clearInterval(timer);
   out.classList.remove('typing'); out.removeAttribute('aria-label');
   $('log').scrollTop = $('log').scrollHeight;
-  busy = false; $('send').disabled = false;
+  busy = false; lock(false); $('send').disabled = false;
 }
 $('send').onclick = send;
 $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
