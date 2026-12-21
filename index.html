@@ -121,17 +121,16 @@ footer{flex-wrap:wrap}
 .opts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px}
 .opts label{display:flex;gap:5px;align-items:center;margin:0}
 .opts input{width:auto;margin:0}
-#stop,#redo,#attach,#draw,#find{padding:4px 12px}
+#stop,#redo,#attach,#find{padding:4px 12px}
 .m img{display:block;width:min(100%,480px);border-radius:14px}
 #attach::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%203h7l5%205v13H7zM14%203v5h5M10%2013h6M10%2017h4%22/%3E%3C/svg%3E")}
-#draw::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020l1-4L16%205l3%203L8%2019zM19%2014v5M16.500%2016.500h5M6%203v4M4%205h4%22/%3E%3C/svg%3E")}
 #find::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2210%22%20r%3D%226%22/%3E%3Cpath%20d%3D%22M15%2015l6%206M7%2012l2-3%202%202%202-2%22/%3E%3C/svg%3E")}
 #redo::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M19%208a8%208%200%201%200%201%206M20%203v6h-6%22/%3E%3C/svg%3E")}
 #stop::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2212%22%20height%3D%2212%22%20rx%3D%223%22/%3E%3C/svg%3E")}
 #new::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204h16v13H10l-5%204v-4H4zM12%207v7M8.500%2010.500h7%22/%3E%3C/svg%3E")}
 #del::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14M10%2011v6M14%2011v6%22/%3E%3C/svg%3E")}
 #send::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204l18%208-18%208%203-8zM6%2012h8%22/%3E%3C/svg%3E")}
-#attach::before,#draw::before,#find::before,#redo::before,#stop::before,#new::before,#del::before,#send::before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:6px;vertical-align:-.25em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#attach::before,#find::before,#redo::before,#stop::before,#new::before,#del::before,#send::before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:6px;vertical-align:-.25em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 </style>
 </head>
 <body>
@@ -154,7 +153,6 @@ footer{flex-wrap:wrap}
     <button id="stop" hidden>Dừng</button>
     <button id="redo">Trả lời lại</button>
     <button id="attach">Gửi file</button>
-    <button id="draw">Tạo ảnh</button>
     <button id="find">Tìm ảnh</button>
     <label><input id="deep" type="checkbox"> Suy nghĩ sâu</label>
     <label><input id="search" type="checkbox"> Tra Wikipedia</label>
@@ -305,27 +303,14 @@ async function readFile(f) {
   }
   return f.text();
 }
-// Tạo ảnh bằng Pollinations (miễn phí, không cần key)
+// Hiển thị ảnh đã lưu trong lịch sử chat cũ
 function showImage(el, url) {
-  el.textContent = 'Đang vẽ…';
   const img = new Image();
   img.alt = 'Ảnh do AI tạo';
   img.onload = () => { el.textContent = ''; el.append(img); $('log').scrollTop = $('log').scrollHeight; };
-  img.onerror = () => el.textContent = 'Chưa tạo được ảnh. Đợi khoảng 15 giây rồi thử lại.';
+  img.onerror = () => el.textContent = '(ảnh cũ không còn hiển thị được)';
   img.src = url;
 }
-$('draw').onclick = () => {
-  const q = $('text').value.trim();
-  if (busy) return;
-  if (!q) return alert('Gõ mô tả ảnh vào ô nhập, rồi bấm Tạo ảnh.');
-  if (!history.length) { $('log').replaceChildren(); current.title = q.slice(0, 30); }
-  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(q) + '?seed=' + Date.now() % 100000;
-  add('user', 'Vẽ: ' + q);
-  showImage(add('assistant', ''), url);
-  history.push({ role: 'user', content: 'Vẽ: ' + q, show: 'Vẽ: ' + q }, { role: 'assistant', content: '(đã tạo một ảnh)', image: url });
-  $('text').value = '';
-  save(); refreshList();
-};
 // Tìm ảnh giấy phép mở trên Openverse
 async function showFound(el, q) {
   el.textContent = 'Đang tìm ảnh…';
