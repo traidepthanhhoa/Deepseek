@@ -48,13 +48,13 @@ textarea{flex:1;resize:none}
 const $ = id => document.getElementById(id);
 let history = [], busy = false;
 // Chạy qua server.js thì gọi qua máy chủ trung gian
-const viaProxy = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+const viaProxy = location.protocol.startsWith('http');
 // Chỉ nhớ URL và model, không lưu key
 for (const k of ['url','model']) {
   try { $(k).value = localStorage.getItem(k) || $(k).value; } catch {}
   $(k).onchange = () => { try { localStorage.setItem(k, $(k).value); } catch {} };
 }
-if (viaProxy) $('url').value = '/v1';
+if (viaProxy) $('url').value = '/api';
 function add(role, content) {
   const d = document.createElement('div');
   d.className = 'm ' + role;
