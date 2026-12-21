@@ -113,6 +113,8 @@ footer{margin-bottom:6px;padding:4px 6px}
 .hello>img,.hello h2{display:none}
 header{padding-block:6px}
 }
+.copy{display:inline-block;margin-right:6px}
+iframe{display:block;width:100%;height:60dvh;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:#fff}
 </style>
 </head>
 <body>
@@ -121,7 +123,7 @@ header{padding-block:6px}
   <button id="new">Chat mới</button>
   <div class="bar"><select id="chats" aria-label="Các cuộc trò chuyện"></select><button id="del">Xóa</button></div>
   <details id="cfg">
-    <summary>Cài đặt API</summary>
+    <summary>Cài đặt API (bản 3)</summary>
     <label>Địa chỉ API (Base URL)<input id="url" value="https://api.nhubcode.io.vn/v1"></label>
     <label>API key<input id="key" type="password" autocomplete="off"></label>
     <label class="check"><input id="remember" type="checkbox">Nhớ API key trên máy này</label>
@@ -137,7 +139,7 @@ header{padding-block:6px}
 <script>
 const $ = id => document.getElementById(id);
 let history = [], busy = false;
-const PERSONA = { role: 'system', content: 'Bạn là Duckie, trợ lý AI hình chú vịt vui vẻ, thân thiện. Trả lời bằng ngôn ngữ của người dùng, ngắn gọn, đi thẳng vào ý chính.' };
+const PERSONA = { role: 'system', content: 'Bạn là Duckie, trợ lý AI hình chú vịt vui vẻ, thân thiện. Trả lời bằng ngôn ngữ của người dùng, ngắn gọn, đi thẳng vào ý chính. Khi được yêu cầu làm web, trả về một file HTML hoàn chỉnh (gồm cả CSS và JS) trong khối ```html.' };
 // Chạy qua server.js thì gọi qua máy chủ trung gian
 const viaProxy = location.protocol.startsWith('http');
 // Chỉ nhớ URL và model, không lưu key
@@ -170,7 +172,16 @@ function readAnswer(raw) {
 // Hiện chữ dần khi API gửi về
 async function receive(res, out) {
   const reader = res.body.getReader(), decoder = new TextDecoder();
-  let raw = '';
+  let raw = '', target = '', shown = 0;
+  const type = () => {
+    if (shown >= target.length) return;
+    shown += Math.max(1, Math.ceil((target.length - shown) / 60));
+    out.classList.remove('typing');
+    out.textContent = target.slice(0, shown);
+    $('log').scrollTop = $('log').scrollHeight;
+  };
+  const typer = setInterval(type, 20);
+  try {
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -180,24 +191,48 @@ async function receive(res, out) {
       if (!line.startsWith('data:')) continue;
       try { text += JSON.parse(line.slice(5)).choices?.[0]?.delta?.content ?? ''; } catch {}
     }
-    if (text) {
-      out.classList.remove('typing');
-      out.textContent = text;
-      $('log').scrollTop = $('log').scrollHeight;
-    }
+    if (text) target = text;
   }
-  return readAnswer(raw + decoder.decode());
+  target = readAnswer(raw + decoder.decode());
+  while (shown < target.length) await new Promise(r => setTimeout(r, 20));
+  return target;
+  } finally { clearInterval(typer); }
 }
 function stamp(el, secs) {
   const t = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
   return el.dataset.meta = secs ? t + ', trả lời trong ' + secs + ' giây' : t;
 }
-function copyButton(el, text) {
+function copyButton(el, text, name = 'duckie-tra-loi.txt') {
   const b = document.createElement('button');
   b.className = 'copy'; b.textContent = 'Sao chép';
   b.onclick = async () => {
     try { await navigator.clipboard.writeText(text); b.textContent = 'Đã sao chép'; }
     catch { b.textContent = 'Không sao chép được'; }
+  };
+  const save = document.createElement('button');
+  save.className = 'copy'; save.textContent = 'Tải file';
+  save.onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+  el.append(b, save);
+}
+// Khung cách ly: code chạy thử không đọc được API key hay chat đã lưu
+function runButton(el, code) {
+  const b = document.createElement('button');
+  b.className = 'copy'; b.textContent = 'Chạy thử';
+  let frame;
+  b.onclick = () => {
+    if (frame) { frame.remove(); frame = null; b.textContent = 'Chạy thử'; return; }
+    frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.title = 'Bản chạy thử';
+    frame.srcdoc = code;
+    el.append(frame);
+    b.textContent = 'Đóng chạy thử';
   };
   el.append(b);
 }
@@ -252,7 +287,10 @@ function render(el, text) {
       const pre = document.createElement('pre');
       pre.textContent = code;
       el.append(pre);
-      copyButton(el, code);
+      const lang = part.match(/^([\w+#-]*)\n/)?.[1].toLowerCase() || 'txt';
+      const ext = { javascript: 'js', python: 'py', markdown: 'md' }[lang] || lang;
+      copyButton(el, code, 'duckie.' + ext);
+      if (lang === 'html') runButton(el, code);
       return;
     }
     part.replace(/^#{1,6} +(.+)$/gm, '**$1**').split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).forEach(t => {
