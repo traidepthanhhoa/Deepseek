@@ -45,21 +45,30 @@ button:active{transform:scale(.93)}
 .m[data-meta]::after{content:attr(data-meta);display:block;font-size:12px;opacity:.7;margin-top:4px}
 .typing[data-meta]::after{margin:-6px 0 0 8px}
 .copy{display:block;font-size:12px;padding:3px 10px;margin-top:6px}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;flex:1;min-width:0}
+.bar{flex-basis:100%;display:flex;gap:8px}
+.check{display:flex;gap:8px;align-items:center}
+.check input{width:auto;margin:0}
+pre{margin:8px 0;padding:12px;border-radius:12px;background:var(--bg);overflow-x:auto;white-space:pre;font-size:14px}
+code{font-family:ui-monospace,monospace;background:var(--bg);border-radius:5px;padding:0 4px}
+.tips{display:flex;flex-wrap:wrap;gap:8px;animation:pop .3s ease-out}
 </style>
 </head>
 <body>
 <header>
   <h1><img src="https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png" alt="">Duckie A.I</h1>
-  <button id="clear">Cuộc trò chuyện mới</button>
+  <button id="new">Chat mới</button>
+  <div class="bar"><select id="chats" aria-label="Các cuộc trò chuyện"></select><button id="del">Xóa</button></div>
   <details id="cfg" open>
     <summary>Cài đặt API</summary>
     <label>Địa chỉ API (Base URL)<input id="url" value="https://api.nhubcode.io.vn/v1"></label>
     <label>API key<input id="key" type="password" autocomplete="off"></label>
+    <label class="check"><input id="remember" type="checkbox">Nhớ API key trên máy này</label>
     <label>Tên model<input id="model" value="deepseek-v4.1-flash-1214"></label>
     <p><a href="https://api.nhubcode.io.vn/check" target="_blank" rel="noopener" style="color:inherit">Kiểm tra quota còn lại (gói 10M token)</a></p>
   </details>
 </header>
-<main id="log" aria-live="polite"><div class="m assistant">Nhập API key ở trên, rồi gửi tin nhắn để bắt đầu.</div></main>
+<main id="log" aria-live="polite"></main>
 <footer>
   <textarea id="text" rows="2" placeholder="Nhập tin nhắn (Enter để gửi)"></textarea>
   <button id="send">Gửi</button>
@@ -67,6 +76,7 @@ button:active{transform:scale(.93)}
 <script>
 const $ = id => document.getElementById(id);
 let history = [], busy = false;
+const PERSONA = { role: 'system', content: 'Bạn là Duckie, trợ lý AI hình chú vịt vui vẻ, thân thiện. Trả lời bằng ngôn ngữ của người dùng, ngắn gọn, đi thẳng vào ý chính.' }; lock(false);
 // Chạy qua server.js thì gọi qua máy chủ trung gian
 const viaProxy = location.protocol.startsWith('http');
 // Chỉ nhớ URL và model, không lưu key
@@ -122,10 +132,12 @@ async function send() {
   const key = $('key').value.trim(), model = $('model').value.trim();
   if (!text || busy) return;
   if (!key || !model) { $('cfg').open = true; add('assistant', 'Bạn cần nhập API key và tên model trước.'); return; }
-  busy = true; $('send').disabled = true; $('cfg').open = false;
+  busy = true; lock(true); $('send').disabled = true; $('cfg').open = false;
   $('text').value = '';
-  const mine = add('user', text);
+  const mine = $('log').lastChild;
   const sentAt = stamp(mine), start = Date.now();
+  if (!history.length) { current.title = text.slice(0, 30); $('log').replaceChildren(add('user', text)); refreshList(); }
+  else add('user', text);
   const msgs = history, question = { role: 'user', content: text };
   const out = add('assistant', '');
   out.classList.add('typing');
@@ -136,16 +148,16 @@ async function send() {
     const res = await fetch($('url').value.trim().replace(/\/+$/, '') + '/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify({ model, messages: [...msgs.slice(-12), question].map(({ role, content }) => ({ role, content })), stream: true })
+      body: JSON.stringify({ model, messages: [PERSONA, ...msgs.slice(-12), question].map(({ role, content }) => ({ role, content })), stream: true })
     });
     if (!res.ok) throw new Error('Lỗi ' + res.status + ': ' + (await res.text()).slice(0, 300));
     const answer = await receive(res, out);
     clearInterval(timer);
-    out.textContent = answer;
+    render(out, answer);
     const meta = stamp(out, Math.max(1, Math.round((Date.now() - start) / 1000)));
     copyButton(out, answer);
     msgs.push({ ...question, meta: sentAt }, { role: 'assistant', content: answer, meta });
-    if (msgs === history) save();
+    save();
   } catch (e) {
     out.textContent = 'Không gọi được API. Kiểm tra địa chỉ, key và model.\n' + e.message;
     $('text').value = text;
@@ -157,36 +169,97 @@ async function send() {
 }
 $('send').onclick = send;
 $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
-$('clear').onclick = () => {
-  if (history.length && !confirm('Xóa cuộc trò chuyện đã lưu?')) return;
-  history = []; save(); $('log').replaceChildren();
-};
-// Lưu chat trên thiết bị này
-function stamp(el, secs) {
-  const t = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  return el.dataset.meta = secs ? t + ', trả lời trong ' + secs + ' giây' : t;
+// Chỉ dựng bằng textContent nên nội dung trả về không chạy được mã
+function render(el, text) {
+  el.textContent = '';
+  text.split('```').forEach((part, i) => {
+    if (i % 2) {
+      const code = part.replace(/^[\w+#-]*\n/, '');
+      const pre = document.createElement('pre');
+      pre.textContent = code;
+      el.append(pre);
+      copyButton(el, code);
+      return;
+    }
+    part.replace(/^#{1,6} +(.+)$/gm, '**$1**').split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).forEach(t => {
+      const tag = /^\*\*.+\*\*$/.test(t) ? 'strong' : /^`.+`$/.test(t) ? 'code' : '';
+      if (!tag) return el.append(t);
+      const node = document.createElement(tag);
+      node.textContent = tag === 'strong' ? t.slice(2, -2) : t.slice(1, -1);
+      el.append(node);
+    });
+  });
 }
-function copyButton(el, text) {
-  const b = document.createElement('button');
-  b.className = 'copy'; b.textContent = 'Sao chép';
-  b.onclick = async () => {
-    try { await navigator.clipboard.writeText(text); b.textContent = 'Đã sao chép'; }
-    catch { b.textContent = 'Không sao chép được'; }
-  };
-  el.append(b);
-}
+
+// Nhiều cuộc trò chuyện
+let chats = [], current;
+const newChat = () => ({ title: 'Chat mới', msgs: [] });
 function save() {
-  try { localStorage.setItem('duckie-chat', JSON.stringify(history)); } catch {}
+  try { localStorage.setItem('duckie-chats', JSON.stringify(chats)); } catch {}
 }
-try { history = JSON.parse(localStorage.getItem('duckie-chat')) || []; } catch {}
-if (history.length) {
+try {
+  chats = JSON.parse(localStorage.getItem('duckie-chats')) || [];
+  const old = JSON.parse(localStorage.getItem('duckie-chat'));
+  if (old?.length) {
+    chats.push({ title: old[0].content.slice(0, 30), msgs: old });
+    localStorage.removeItem('duckie-chat'); save();
+  }
+} catch {}
+function refreshList() {
+  $('chats').replaceChildren(...chats.map((c, i) => new Option(c.title, i)));
+  $('chats').value = chats.indexOf(current);
+}
+function open_(chat) {
+  current = chat; history = chat.msgs;
+  refreshList();
   $('log').replaceChildren();
+  if (!history.length) return welcome();
   history.forEach(m => {
     const el = add(m.role, m.content);
     if (m.meta) el.dataset.meta = m.meta;
-    if (m.role === 'assistant') copyButton(el, m.content);
+    if (m.role === 'assistant') { render(el, m.content); copyButton(el, m.content); }
   });
 }
+function welcome() {
+  add('assistant', 'Quạc! Mình là Duckie. Bạn muốn hỏi gì nào?');
+  const tips = document.createElement('div');
+  tips.className = 'tips';
+  for (const q of ['Kể mình nghe một chuyện cười', 'Giúp mình lên kế hoạch học tập', 'Gợi ý món ăn tối nay', 'Dạy mình một câu tiếng Anh']) {
+    const b = document.createElement('button');
+    b.textContent = q;
+    b.onclick = () => { $('text').value = q; send(); };
+    tips.append(b);
+  }
+  $('log').append(tips);
+}
+function startNew() {
+  let chat = chats.find(c => !c.msgs.length);
+  if (!chat) chats.unshift(chat = newChat());
+  open_(chat);
+}
+function lock(on) { for (const id of ['new', 'del', 'chats']) $(id).disabled = on; }
+$('new').onclick = startNew;
+$('chats').onchange = () => open_(chats[$('chats').value]);
+$('del').onclick = () => {
+  if (current.msgs.length && !confirm('Xóa cuộc trò chuyện này?')) return;
+  chats.splice(chats.indexOf(current), 1);
+  save(); startNew();
+};
+
+// Nhớ API key (chỉ khi bạn tích chọn)
+function keepKey() {
+  try {
+    if ($('remember').checked) localStorage.setItem('duckie-key', $('key').value.trim());
+    else localStorage.removeItem('duckie-key');
+  } catch {}
+}
+$('remember').onchange = $('key').onchange = keepKey;
+try {
+  const k = localStorage.getItem('duckie-key');
+  if (k) { $('key').value = k; $('remember').checked = true; $('cfg').open = false; }
+} catch {}
+startNew();
+if (chats.length > 1) open_(chats[1]);
 </script>
 </body>
 </html>
