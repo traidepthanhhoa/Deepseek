@@ -1,0 +1,11 @@
+{
+  "name": "Duckie A.I",
+  "short_name": "Duckie",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffdf7",
+  "theme_color": "#ffc83d",
+  "icons": [
+    { "src": "https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png", "sizes": "192x192 512x512", "type": "image/png" }
+  ]
+}
