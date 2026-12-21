@@ -6,7 +6,7 @@
 <title>Duckie A.I</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ffc83d">
-<link rel="icon" href="https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png">
+<link rel="icon" href="/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f4fb;--card:#fff;--ink:#1b1c3a;--soft:#6a6c8f;--line:#dcdef0;--me:#4b45c6;--meink:#fff;--sun:#ffb547;color-scheme:light}
@@ -123,15 +123,24 @@ footer{flex-wrap:wrap}
 .opts input{width:auto;margin:0}
 #stop,#redo,#attach,#draw,#find{padding:4px 12px}
 .m img{display:block;width:min(100%,480px);border-radius:14px}
+#attach::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%203h7l5%205v13H7zM14%203v5h5M10%2013h6M10%2017h4%22/%3E%3C/svg%3E")}
+#draw::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020l1-4L16%205l3%203L8%2019zM19%2014v5M16.500%2016.500h5M6%203v4M4%205h4%22/%3E%3C/svg%3E")}
+#find::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2210%22%20r%3D%226%22/%3E%3Cpath%20d%3D%22M15%2015l6%206M7%2012l2-3%202%202%202-2%22/%3E%3C/svg%3E")}
+#redo::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M19%208a8%208%200%201%200%201%206M20%203v6h-6%22/%3E%3C/svg%3E")}
+#stop::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2212%22%20height%3D%2212%22%20rx%3D%223%22/%3E%3C/svg%3E")}
+#new::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204h16v13H10l-5%204v-4H4zM12%207v7M8.500%2010.500h7%22/%3E%3C/svg%3E")}
+#del::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14M10%2011v6M14%2011v6%22/%3E%3C/svg%3E")}
+#send::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204l18%208-18%208%203-8zM6%2012h8%22/%3E%3C/svg%3E")}
+#attach::before,#draw::before,#find::before,#redo::before,#stop::before,#new::before,#del::before,#send::before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:6px;vertical-align:-.25em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 </style>
 </head>
 <body>
 <header>
-  <h1><img src="https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png" alt="">Duckie A.I</h1>
+  <h1><img src="/icon-192.png" alt="">Duckie A.I</h1>
   <button id="new">Chat mới</button>
   <div class="bar"><select id="chats" aria-label="Các cuộc trò chuyện"></select><button id="del">Xóa</button></div>
   <details id="cfg">
-    <summary>Cài đặt API (bản 9)</summary>
+    <summary>Cài đặt API (bản 12)</summary>
     <label>Địa chỉ API (Base URL)<input id="url" value="https://api.nhubcode.io.vn/v1"></label>
     <label>API key<input id="key" type="password" autocomplete="off"></label>
     <label class="check"><input id="remember" type="checkbox">Nhớ API key trên máy này</label>
@@ -142,11 +151,11 @@ footer{flex-wrap:wrap}
 <main id="log" aria-live="polite"></main>
 <footer>
   <div class="opts">
-    <button id="stop" hidden>⏹ Dừng</button>
-    <button id="redo">↻ Trả lời lại</button>
-    <button id="attach">📎 Gửi file</button>
-    <button id="draw">🎨 Tạo ảnh</button>
-    <button id="find">🔎 Tìm ảnh</button>
+    <button id="stop" hidden>Dừng</button>
+    <button id="redo">Trả lời lại</button>
+    <button id="attach">Gửi file</button>
+    <button id="draw">Tạo ảnh</button>
+    <button id="find">Tìm ảnh</button>
     <label><input id="deep" type="checkbox"> Suy nghĩ sâu</label>
     <label><input id="search" type="checkbox"> Tra Wikipedia</label>
     <input id="file" type="file" hidden accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.css,.js,.py,.java,.c,.cpp,.xml,.log">
@@ -258,7 +267,7 @@ function runButton(el, code) {
 let attached = null;
 function setFile(f) {
   attached = f;
-  $('attach').textContent = f ? '✕ ' + f.name : '📎 Gửi file';
+  $('attach').textContent = f ? 'Bỏ file ' + f.name : 'Gửi file';
 }
 $('attach').onclick = () => attached ? setFile(null) : $('file').click();
 $('file').onchange = async () => {
@@ -311,9 +320,9 @@ $('draw').onclick = () => {
   if (!q) return alert('Gõ mô tả ảnh vào ô nhập, rồi bấm Tạo ảnh.');
   if (!history.length) { $('log').replaceChildren(); current.title = q.slice(0, 30); }
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(q) + '?seed=' + Date.now() % 100000;
-  add('user', '🎨 ' + q);
+  add('user', 'Vẽ: ' + q);
   showImage(add('assistant', ''), url);
-  history.push({ role: 'user', content: 'Vẽ: ' + q, show: '🎨 ' + q }, { role: 'assistant', content: '(đã tạo một ảnh)', image: url });
+  history.push({ role: 'user', content: 'Vẽ: ' + q, show: 'Vẽ: ' + q }, { role: 'assistant', content: '(đã tạo một ảnh)', image: url });
   $('text').value = '';
   save(); refreshList();
 };
@@ -341,9 +350,9 @@ $('find').onclick = () => {
   if (busy) return;
   if (!q) return alert('Gõ từ khóa vào ô nhập, rồi bấm Tìm ảnh.');
   if (!history.length) { $('log').replaceChildren(); current.title = q.slice(0, 30); }
-  add('user', '🔎 ' + q);
+  add('user', 'Tìm ảnh: ' + q);
   showFound(add('assistant', ''), q);
-  history.push({ role: 'user', content: 'Tìm ảnh: ' + q, show: '🔎 ' + q }, { role: 'assistant', content: '(đã hiện ảnh tìm được)', find: q });
+  history.push({ role: 'user', content: 'Tìm ảnh: ' + q, show: 'Tìm ảnh: ' + q }, { role: 'assistant', content: '(đã hiện ảnh tìm được)', find: q });
   $('text').value = '';
   save(); refreshList();
 };
@@ -370,7 +379,7 @@ async function send() {
   const old = again; again = null;
   const text = old ? old[0].content : $('text').value.trim() || (attached ? 'Tóm tắt file này' : '');
   const file = old ? null : attached;
-  const shown = old ? old[0].show || text : file ? text + '\n📎 ' + file.name : text;
+  const shown = old ? old[0].show || text : file ? text + '\nFile: ' + file.name : text;
   const full = file ? text + '\n\nNội dung file ' + file.name + ':\n' + file.body : text;
   const key = $('key').value.trim(), model = $('model').value.trim();
   if (!text || busy) return;
