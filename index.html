@@ -3,33 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chat Box</title>
+<title>Duckie A.I</title>
+<link rel="icon" href="https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef3f1;--card:#fff;--ink:#14231f;--line:#cbd8d3;--me:#0f6b57;--meink:#fff;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#101a18;--card:#1a2724;--ink:#e6efec;--line:#31443e;--me:#63c7ac;--meink:#06231c;color-scheme:dark}}
+:root{--bg:#f3f4fb;--card:#fff;--ink:#1b1c3a;--soft:#6a6c8f;--line:#dcdef0;--me:#4b45c6;--meink:#fff;--sun:#ffb547;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12132b;--card:#1e2042;--ink:#ecedfb;--soft:#a3a5c9;--line:#32355f;--me:#8d87ff;--meink:#14123a;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-header,main,footer{width:100%;max-width:760px;margin:0 auto;padding:12px 16px}
-header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:start}
-h1{font-size:20px;margin:0}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro",system-ui,sans-serif}
+header,main,footer{width:100%;max-width:780px;margin:0 auto;padding:14px 18px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0;display:flex;align-items:center;gap:10px}
+h1 img{width:44px;height:44px;border-radius:50%;object-fit:cover;animation:bob 3s ease-in-out infinite}
+button,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+#cfg{flex-basis:100%;color:var(--soft);font-size:14px}
 summary{cursor:pointer}
-details[open]{flex-basis:100%}
-label{display:block;margin-top:8px;font-size:14px}
-input,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card)}
-input{width:100%}
-button{cursor:pointer}
-main{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-.m{max-width:85%;padding:10px 14px;border-radius:14px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
-.user{align-self:flex-end;background:var(--me);color:var(--meink)}
-.assistant{align-self:flex-start}
-footer{display:flex;gap:8px}
-textarea{flex:1;resize:none}
-#send{background:var(--me);color:var(--meink)}
+label{display:block;margin-top:10px}
+input{width:100%;color:var(--ink);margin-top:4px}
+main{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.m{max-width:85%;padding:12px 16px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.user{align-self:flex-end;background:var(--me);color:var(--meink);border-bottom-right-radius:6px}
+footer{display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;resize:none;border-radius:22px}
+#send{background:var(--me);color:var(--meink);border:0;border-radius:22px;padding:14px 22px}
+#send:disabled{opacity:.5}
+header{max-height:60dvh;overflow-y:auto}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-5deg)}}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.95)}}
+@keyframes dot{40%{transform:translateY(-6px);opacity:1}}
+.m{animation:pop .3s ease-out}
+.typing{display:flex;gap:5px;padding:18px}
+.typing i{width:8px;height:8px;border-radius:50%;background:var(--sun);opacity:.5;animation:dot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}
+.typing i:nth-child(3){animation-delay:.3s}
+button{transition:transform .15s}
+button:active{transform:scale(.93)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Chat AI</h1>
+  <h1><img src="https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png" alt="">Duckie A.I</h1>
   <button id="clear">Cuộc trò chuyện mới</button>
   <details id="cfg" open>
     <summary>Cài đặt API</summary>
@@ -85,7 +102,10 @@ async function send() {
   $('text').value = '';
   add('user', text);
   const msgs = history, question = { role: 'user', content: text };
-  const out = add('assistant', 'Đang trả lời…');
+  const out = add('assistant', '');
+  out.classList.add('typing');
+  out.setAttribute('aria-label', 'Duckie đang trả lời');
+  out.innerHTML = '<i></i><i></i><i></i>';
   try {
     const res = await fetch($('url').value.trim().replace(/\/+$/, '') + '/chat/completions', {
       method: 'POST',
@@ -96,15 +116,30 @@ async function send() {
     const answer = readAnswer(await res.text());
     out.textContent = answer;
     msgs.push(question, { role: 'assistant', content: answer });
+    if (msgs === history) save();
   } catch (e) {
     out.textContent = 'Không gọi được API. Kiểm tra địa chỉ, key và model.\n' + e.message;
     $('text').value = text;
   }
+  out.classList.remove('typing'); out.removeAttribute('aria-label');
+  $('log').scrollTop = $('log').scrollHeight;
   busy = false; $('send').disabled = false;
 }
 $('send').onclick = send;
 $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
-$('clear').onclick = () => { history = []; $('log').replaceChildren(); };
+$('clear').onclick = () => {
+  if (history.length && !confirm('Xóa cuộc trò chuyện đã lưu?')) return;
+  history = []; save(); $('log').replaceChildren();
+};
+// Lưu chat trên thiết bị này
+function save() {
+  try { localStorage.setItem('duckie-chat', JSON.stringify(history)); } catch {}
+}
+try { history = JSON.parse(localStorage.getItem('duckie-chat')) || []; } catch {}
+if (history.length) {
+  $('log').replaceChildren();
+  history.forEach(m => add(m.role, m.content));
+}
 </script>
 </body>
 </html>
