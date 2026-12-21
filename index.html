@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>Duckie A.I</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ffc83d">
 <link rel="icon" href="https://i.postimg.cc/87qfwSdT/Thiet-ke-chua-co-ten-(4)-(6).png">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -119,7 +121,7 @@ footer{flex-wrap:wrap}
 .opts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px}
 .opts label{display:flex;gap:5px;align-items:center;margin:0}
 .opts input{width:auto;margin:0}
-#attach,#draw{padding:4px 12px}
+#stop,#redo,#attach,#draw,#find{padding:4px 12px}
 .m img{display:block;width:min(100%,480px);border-radius:14px}
 </style>
 </head>
@@ -129,7 +131,7 @@ footer{flex-wrap:wrap}
   <button id="new">Chat mới</button>
   <div class="bar"><select id="chats" aria-label="Các cuộc trò chuyện"></select><button id="del">Xóa</button></div>
   <details id="cfg">
-    <summary>Cài đặt API (bản 6)</summary>
+    <summary>Cài đặt API (bản 8)</summary>
     <label>Địa chỉ API (Base URL)<input id="url" value="https://api.nhubcode.io.vn/v1"></label>
     <label>API key<input id="key" type="password" autocomplete="off"></label>
     <label class="check"><input id="remember" type="checkbox">Nhớ API key trên máy này</label>
@@ -140,8 +142,11 @@ footer{flex-wrap:wrap}
 <main id="log" aria-live="polite"></main>
 <footer>
   <div class="opts">
+    <button id="stop" hidden>⏹ Dừng</button>
+    <button id="redo">↻ Trả lời lại</button>
     <button id="attach">📎 Gửi file</button>
     <button id="draw">🎨 Tạo ảnh</button>
+    <button id="find">🔎 Tìm ảnh</button>
     <label><input id="deep" type="checkbox"> Suy nghĩ sâu</label>
     <label><input id="search" type="checkbox"> Tra Wikipedia</label>
     <input id="file" type="file" hidden accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.css,.js,.py,.java,.c,.cpp,.xml,.log">
@@ -207,7 +212,7 @@ async function receive(res, out) {
     if (text) { out.dataset.first ||= Date.now(); target = text; }
   }
   target = readAnswer(raw + decoder.decode());
-  while (shown < target.length) await new Promise(r => setTimeout(r, 20));
+  while (shown < target.length && !ctl.signal.aborted) await new Promise(r => setTimeout(r, 20));
   return target;
   } finally { clearInterval(typer); }
 }
@@ -311,6 +316,36 @@ $('draw').onclick = () => {
   $('text').value = '';
   save(); refreshList();
 };
+// Tìm ảnh giấy phép mở trên Openverse
+async function showFound(el, q) {
+  el.textContent = 'Đang tìm ảnh…';
+  try {
+    const res = await fetch('https://api.openverse.org/v1/images/?' + new URLSearchParams({ q, page_size: 4 }));
+    if (!res.ok) throw new Error();
+    const list = (await res.json()).results;
+    el.textContent = list.length ? '' : 'Không thấy ảnh nào. Thử từ khóa tiếng Anh.';
+    for (const r of list) {
+      const img = new Image();
+      img.src = r.thumbnail; img.alt = r.title || q;
+      const a = document.createElement('a');
+      a.href = r.foreign_landing_url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'Nguồn: ' + (r.creator || 'không rõ tác giả') + ' (CC ' + r.license.toUpperCase() + ')';
+      a.style.color = 'inherit';
+      el.append(img, a);
+    }
+  } catch { el.textContent = 'Chưa tìm được ảnh, thử lại sau.'; }
+}
+$('find').onclick = () => {
+  const q = $('text').value.trim();
+  if (busy) return;
+  if (!q) return alert('Gõ từ khóa vào ô nhập, rồi bấm Tìm ảnh.');
+  if (!history.length) { $('log').replaceChildren(); current.title = q.slice(0, 30); }
+  add('user', '🔎 ' + q);
+  showFound(add('assistant', ''), q);
+  history.push({ role: 'user', content: 'Tìm ảnh: ' + q, show: '🔎 ' + q }, { role: 'assistant', content: '(đã hiện ảnh tìm được)', find: q });
+  $('text').value = '';
+  save(); refreshList();
+};
 async function wiki(q) {
   try {
     const url = 'https://vi.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: q.slice(0, 200), gsrlimit: 3, prop: 'extracts', exintro: 1, explaintext: 1, format: 'json', origin: '*' });
@@ -318,16 +353,30 @@ async function wiki(q) {
     return Object.values(pages).map(p => p.title + ': ' + (p.extract || '').slice(0, 1200)).join('\n\n');
   } catch { return ''; }
 }
+let ctl, again = null;
+$('stop').onclick = () => ctl?.abort();
+$('redo').onclick = () => {
+  const [q, a] = history.slice(-2);
+  if (busy || !a || a.image || a.find) return;
+  if (!$('key').value.trim()) { $('cfg').open = true; return; }
+  history.splice(-2);
+  open_(current);
+  if (!history.length) $('log').replaceChildren();
+  again = [q, a];
+  send();
+};
 async function send() {
-  const text = $('text').value.trim() || (attached ? 'Tóm tắt file này' : '');
-  const file = attached;
-  const shown = file ? text + '\n📎 ' + file.name : text;
+  const old = again; again = null;
+  const text = old ? old[0].content : $('text').value.trim() || (attached ? 'Tóm tắt file này' : '');
+  const file = old ? null : attached;
+  const shown = old ? old[0].show || text : file ? text + '\n📎 ' + file.name : text;
   const full = file ? text + '\n\nNội dung file ' + file.name + ':\n' + file.body : text;
   const key = $('key').value.trim(), model = $('model').value.trim();
   if (!text || busy) return;
   if (!key || !model) { $('cfg').open = true; add('assistant', 'Bạn cần nhập API key và tên model trước.'); return; }
   busy = true; lock(true); $('send').disabled = true; $('cfg').open = false;
-  $('text').value = '';
+  if (!old) $('text').value = '';
+  ctl = new AbortController(); $('stop').hidden = false;
   if (matchMedia('(pointer:coarse)').matches) $('text').blur();
   if (!history.length) { current.title = text.slice(0, 30); $('log').replaceChildren(add('user', shown)); refreshList(); }
   else add('user', shown);
@@ -341,7 +390,7 @@ async function send() {
   let extraNotes = [];
   try {
     const post = extra => fetch($('url').value.trim().replace(/\/+$/, '') + '/chat/completions', {
-      method: 'POST',
+      method: 'POST', signal: ctl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify({ model, messages: [PERSONA, ...extraNotes, ...msgs.slice(-12), question].map(({ role, content }) => ({ role, content })), stream: true, ...extra })
     });
@@ -361,13 +410,21 @@ async function send() {
     msgs.push({ ...question, meta: sentAt }, { role: 'assistant', content: answer, meta });
     save();
   } catch (e) {
-    out.textContent = 'Không gọi được API. Kiểm tra địa chỉ, key và model.\n' + e.message;
-    $('text').value = text;
+    if (ctl.signal.aborted) {
+      const part = out.classList.contains('typing') ? '(đã dừng)' : out.textContent;
+      render(out, part); copyButton(out, part);
+      msgs.push(question, { role: 'assistant', content: part });
+      save();
+    } else {
+      out.textContent = 'Không gọi được API. Kiểm tra địa chỉ, key và model.\n' + e.message;
+      if (old) { msgs.push(...old); save(); }
+      else $('text').value = text;
+    }
   }
   clearInterval(timer);
   out.classList.remove('typing'); out.removeAttribute('aria-label');
   $('log').scrollTop = $('log').scrollHeight;
-  busy = false; lock(false); $('send').disabled = false;
+  busy = false; lock(false); $('stop').hidden = true; $('send').disabled = false;
 }
 $('send').onclick = send;
 $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
@@ -423,6 +480,7 @@ function open_(chat) {
     const el = add(m.role, m.show || m.content);
     if (m.meta) el.dataset.meta = m.meta;
     if (m.image) return showImage(el, m.image);
+    if (m.find) return showFound(el, m.find);
     if (m.role === 'assistant') { render(el, m.content); copyButton(el, m.content); }
   });
 }
