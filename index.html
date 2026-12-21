@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chat AI</title>
+<title>Chat Box</title>
 <style>
 :root{--bg:#eef3f1;--card:#fff;--ink:#14231f;--line:#cbd8d3;--me:#0f6b57;--meink:#fff;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#101a18;--card:#1a2724;--ink:#e6efec;--line:#31443e;--me:#63c7ac;--meink:#06231c;color-scheme:dark}}
@@ -63,6 +63,19 @@ function add(role, content) {
   $('log').scrollTop = $('log').scrollHeight;
   return d;
 }
+// Đọc được cả JSON thường lẫn dạng stream "data: ..."
+function readAnswer(raw) {
+  const pick = j => j.choices?.[0]?.message?.content ?? j.choices?.[0]?.delta?.content ?? '';
+  let text = '';
+  try { text = pick(JSON.parse(raw)); }
+  catch {
+    for (const line of raw.split('\n')) {
+      try { text += pick(JSON.parse(line.replace(/^data:\s*/, ''))); } catch {}
+    }
+  }
+  if (!text) throw new Error('API trả về nội dung lạ: ' + raw.slice(0, 300));
+  return text;
+}
 async function send() {
   const text = $('text').value.trim();
   const key = $('key').value.trim(), model = $('model').value.trim();
@@ -77,10 +90,10 @@ async function send() {
     const res = await fetch($('url').value.trim().replace(/\/+$/, '') + '/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify({ model, messages: [...msgs, question] })
+      body: JSON.stringify({ model, messages: [...msgs, question], stream: false })
     });
     if (!res.ok) throw new Error('Lỗi ' + res.status + ': ' + (await res.text()).slice(0, 300));
-    const answer = (await res.json()).choices[0].message.content;
+    const answer = readAnswer(await res.text());
     out.textContent = answer;
     msgs.push(question, { role: 'assistant', content: answer });
   } catch (e) {
