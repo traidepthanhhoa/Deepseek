@@ -1138,5 +1138,386 @@ $('model').addEventListener('change', async e => {
 }, true);
 document.querySelector('#cfg summary').textContent = 'Cài đặt API (bản 33)';
 </script>
+<script>
+// ===== Tự viết tiếp cho đến khi xong (bản 34) =====
+(() => {
+  const MAX_ROUNDS = 15;
+  const rawFetch = window.fetch.bind(window);
+  let lastReq = null;
+
+  // Ghi nhớ yêu cầu chat gần nhất và nâng giới hạn độ dài trả lời
+  window.fetch = async (url, init) => {
+    if (!String(url).endsWith('/chat/completions')) return rawFetch(url, init);
+    const body = JSON.parse(init.body);
+    const added = !body.max_tokens;
+    if (added) body.max_tokens = 16000;
+    let req = { ...init, body: JSON.stringify(body) };
+    let res = await rawFetch(url, req);
+    if (res.status === 400 && added) { req = init; res = await rawFetch(url, req); }
+    if (res.ok) lastReq = { url, init: req };
+    return res;
+  };
+
+  // Ghép phần viết tiếp: bỏ khối ``` bị mở lại và đoạn bị lặp
+  function join(base, seg) {
+    if (cutOff(base)) seg = seg.replace(/^\s*(?:[^\n`]{0,120}:[^\S\n]*\n\s*)?```[\w+#-]+[^\n]*\n/, '');
+    for (let k = Math.min(800, base.length, seg.length); k >= 15; k--) {
+      const head = seg.slice(0, k);
+      if (head.trim().length >= 12 && base.endsWith(head)) return base + seg.slice(k);
+    }
+    return base + seg;
+  }
+
+  window.receive = async function (res, out, onPart) {
+    const first = lastReq;
+    let total = '', target = '', shown = 0, lastRender = 0, lastSave = 0, forced = 0;
+
+    const typer = setInterval(() => {
+      if (shown >= target.length) return;
+      shown = Math.min(target.length, shown + Math.max(1, Math.ceil((target.length - shown) / 60)));
+      out.classList.remove('typing');
+      out.dataset.raw = target.slice(0, shown);
+      if (Date.now() - lastRender > 200 || shown >= target.length) {
+        render(out, out.dataset.raw, true);
+        lastRender = Date.now();
+      }
+      $('log').scrollTop = $('log').scrollHeight;
+    }, 20);
+
+    // Đọc một lượt trả lời, trả về lý do kết thúc
+    async function readRound(response, base) {
+      const reader = response.body.getReader(), decoder = new TextDecoder();
+      let raw = '', buf = '', seg = '', finish = '';
+      const eat = line => {
+        if (!line.startsWith('data:')) return;
+        try {
+          const c = JSON.parse(line.slice(5)).choices?.[0];
+          seg += c?.delta?.content ?? '';
+          if (c?.finish_reason) finish = c.finish_reason;
+        } catch {}
+      };
+      const update = done => {
+        // Lượt viết tiếp: đợi đủ chữ rồi mới ghép để lọc phần lặp
+        if (!seg || (base && !done && seg.length < 800)) return;
+        target = base ? join(base, seg) : seg;
+        out.dataset.first ||= Date.now();
+        if (onPart && Date.now() - lastSave > 800) { onPart(target); lastSave = Date.now(); }
+      };
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          raw += chunk; buf += chunk;
+          const lines = buf.split('\n');
+          buf = lines.pop();
+          lines.forEach(eat);
+          update(false);
+        }
+        eat(buf);
+        if (!seg) {
+          seg = readAnswer(raw);
+          try { finish = JSON.parse(raw).choices?.[0]?.finish_reason || ''; } catch {}
+        }
+      } finally { update(true); }
+      return finish;
+    }
+
+    // Gọi API viết tiếp, lỗi thì thử lại tối đa 3 lần
+    async function askMore() {
+      const body = JSON.parse(first.init.body);
+      body.messages = [...body.messages,
+        { role: 'assistant', content: total },
+        { role: 'user', content: 'Câu trả lời trên bị cắt giữa chừng. Viết tiếp ngay từ ký tự cuối cùng. Không chào, không giải thích, không lặp lại, không mở lại khối ``` đang dở. Viết đầy đủ đến hết và đóng khối code.' }];
+      for (let i = 0; i < 3; i++) {
+        try {
+          const r = await rawFetch(first.url, { ...first.init, signal: ctl.signal, body: JSON.stringify(body) });
+          if (r.ok) return r;
+          if (r.status !== 429 && r.status < 500) return null;
+        } catch (e) { if (ctl.signal.aborted) throw e; }
+        await new Promise(ok => setTimeout(ok, 2000 * (i + 1)));
+        if (ctl.signal.aborted) throw new Error('Đã dừng');
+      }
+      return null;
+    }
+
+    try {
+      let finish = await readRound(res, '');
+      total = target;
+      for (let round = 0; round < MAX_ROUNDS && first; round++) {
+        const long = finish === 'length' || finish === 'max_tokens';
+        if (!long && !(cutOff(total) && forced++ < 2)) break;
+        const next = await askMore();
+        if (!next) break;
+        const before = total.length;
+        try { finish = await readRound(next, total); }
+        catch (e) {
+          if (ctl.signal.aborted) throw e;
+          finish = 'length'; // đứt mạng giữa chừng thì xin viết tiếp lại
+        }
+        total = target;
+        if (total.length <= before) break;
+      }
+      // Còn dở thật sự (hết quota, mất mạng) thì mới hiện nút Viết tiếp
+      out.dataset.finish = finish === 'length' || finish === 'max_tokens' ? 'length' : finish;
+      while (shown < target.length && !ctl.signal.aborted) await new Promise(ok => setTimeout(ok, 20));
+      return target;
+    } finally { clearInterval(typer); }
+  };
+
+  document.querySelector('#cfg summary').textContent = 'Cài đặt API (bản 34)';
+})();
+</script>
+
+<style>
+.edit{display:block;margin:6px 0 0 auto;font-size:12px;padding:2px 10px}
+#sq{flex-basis:100%;min-width:0}
+@media(min-width:800px){#sq{flex:none}}
+dialog.pv{width:96vw;max-width:96vw;height:94dvh;max-height:94dvh;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+dialog.pv[open]{display:flex;flex-direction:column;gap:8px}
+.pv div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pv iframe{flex:1;height:auto;margin:0 auto}
+#mic[aria-pressed=true]{background:var(--me);color:var(--meink)}
+</style>
+<script>
+(() => {
+  const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+
+  // 1. Sửa tin nhắn đã gửi
+  async function editAt(bubble) {
+    if (busy) return;
+    const i = [...$('log').querySelectorAll('.m.user')].indexOf(bubble);
+    const at = hist.map((m, k) => m.role === 'user' ? k : -1).filter(k => k >= 0)[i];
+    if (at === undefined) return;
+    if (!(await ask({ text: 'Sửa câu này? Câu này và các tin phía sau sẽ bị xóa, nội dung được đưa lại vào ô nhập.', ok: 'Sửa', cancel: true })).ok || busy) return;
+    const m = hist[at];
+    hist.splice(at);
+    save(); open_(current);
+    $('text').value = m.content;
+    if (m.thumbs) setPics(m.thumbs.map(t => ({ full: t, thumb: t })));
+    $('text').focus(); ctxInfo();
+  }
+  const decorate = () => $('log').querySelectorAll('.m.user').forEach(d => {
+    if (d.querySelector('.edit')) return;
+    const b = el('button', { className: 'edit', textContent: '✎ Sửa' });
+    b.onclick = () => editAt(d);
+    d.append(b);
+  });
+  new MutationObserver(decorate).observe($('log'), { childList: true });
+
+  // 2. Tìm trong lịch sử chat
+  const sq = el('input', { id: 'sq', type: 'search', placeholder: 'Tìm trong lịch sử chat…' });
+  sq.setAttribute('aria-label', 'Tìm trong lịch sử chat');
+  clist.before(sq);
+  function filter() {
+    const q = sq.value.trim().toLowerCase();
+    [...clist.children].forEach((b, i) => {
+      const c = chats[i];
+      b.hidden = !!q && !(c.title + '\n' + c.msgs.map(m => m.content).join('\n')).toLowerCase().includes(q);
+    });
+  }
+  const oldRefresh = window.refreshList;
+  window.refreshList = () => { oldRefresh(); filter(); };
+  sq.oninput = filter;
+
+  // 3. Xem web toàn màn hình, đổi cỡ điện thoại / máy tính
+  const oldRun = window.runButton;
+  window.runButton = (bar, code, host) => {
+    oldRun(bar, code, host);
+    const open = el('button', { className: 'copy', textContent: 'Toàn màn hình' });
+    open.onclick = () => {
+      const d = el('dialog', { className: 'pv' }), tools = el('div'), frame = el('iframe', { title: 'Xem trước' });
+      frame.setAttribute('sandbox', 'allow-scripts');
+      frame.srcdoc = code;
+      for (const [name, width] of [['Điện thoại', '390px'], ['Máy tính', '100%'], ['Đóng', '']]) {
+        const b = el('button', { textContent: name });
+        b.onclick = () => width ? frame.style.width = width : d.close();
+        tools.append(b);
+      }
+      d.onclose = () => d.remove();
+      d.append(tools, frame);
+      document.body.append(d);
+      d.showModal();
+    };
+    bar.append(open);
+  };
+
+  // 4. Nói để nhập (chỉ hiện nút khi trình duyệt hỗ trợ)
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Speech) {
+    const mic = el('button', { id: 'mic', textContent: '🎤 Nói' });
+    let rec = null;
+    mic.onclick = () => {
+      if (rec) return rec.stop();
+      rec = new Speech();
+      rec.lang = 'vi-VN';
+      rec.continuous = true;
+      rec.onresult = e => {
+        for (let i = e.resultIndex; i < e.results.length; i++)
+          if (e.results[i].isFinal) $('text').value += ($('text').value ? ' ' : '') + e.results[i][0].transcript.trim();
+        ctxInfo();
+      };
+      rec.onerror = e => { if (e.error === 'not-allowed') alert('Bạn chưa cho phép dùng micro.'); };
+      rec.onend = () => { rec = null; mic.setAttribute('aria-pressed', 'false'); };
+      rec.start();
+      mic.setAttribute('aria-pressed', 'true');
+    };
+    $('redo').after(mic);
+  }
+
+  // 5. Lưu chat bằng IndexedDB
+  const request = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  (async () => {
+    try {
+      const opening = indexedDB.open('duckie', 1);
+      opening.onupgradeneeded = () => opening.result.createObjectStore('kv');
+      const db = await request(opening);
+      const table = mode => db.transaction('kv', mode).objectStore('kv');
+      const saved = await request(table('readonly').get('chats'));
+      if (saved?.length && !busy) {
+        const fresh = chats.filter(c => c.msgs.length && !saved.some(s => JSON.stringify(s.msgs[0]) === JSON.stringify(c.msgs[0])));
+        for (const c of saved) for (const m of c.msgs) if (m.partial) {
+          delete m.partial;
+          if (m.content) m.cut = true;
+          else m.content = '(Câu trả lời bị gián đoạn. Bấm "Trả lời lại" để hỏi lại.)';
+        }
+        chats.splice(0, chats.length, ...fresh, ...saved);
+      }
+      await request(table('readwrite').put(chats, 'chats'));
+      localStorage.removeItem('duckie-chats');
+      let warned = false;
+      window.save = () => {
+        const fail = () => { if (!warned) { warned = true; alert('Không lưu được chat. Hãy bấm "Xuất chat" để sao lưu.'); } };
+        try { request(table('readwrite').put(chats, 'chats')).catch(fail); } catch { fail(); }
+      };
+      if (!busy) { startNew(); if (chats.length > 1) open_(chats[1]); }
+    } catch (e) {
+      console.warn('Không dùng được IndexedDB, giữ cách lưu cũ.', e);
+      if (!busy) open_(current);
+    }
+    decorate();
+  })();
+
+  document.querySelector('#cfg summary').textContent = 'Cài đặt API (bản 35)';
+})();
+</script>
+
+<style>
+dialog.ide{width:96vw;max-width:96vw;height:94dvh;max-height:94dvh;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+dialog.ide[open]{display:flex;flex-direction:column;gap:8px}
+.ide .bar2{display:flex;gap:6px;flex-wrap:wrap}
+.ide .grid{flex:1;min-height:0;display:grid;grid-template:1fr 1fr/1fr;gap:8px}
+@media(min-width:800px){.ide .grid{grid-template:1fr/1fr 1fr}}
+.ide textarea{max-height:none;height:100%;width:100%;field-sizing:fixed;font:14px/1.5 ui-monospace,monospace;white-space:pre;tab-size:2;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ide iframe{height:100%;margin:0}
+.ide .err{max-height:18dvh;overflow:auto;white-space:pre-wrap;font:13px ui-monospace,monospace;color:#dc2626}
+</style>
+<script>
+(() => {
+  const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+  const btn = (text, onclick, cls = '') => el('button', { textContent: text, onclick, className: cls, type: 'button' });
+
+  // 1. Quy tắc code chặt hơn
+  CODE.content += ' Trước khi trả lời, tự rà soát cú pháp, tên biến, import và trường hợp biên. Không bịa thư viện hay API; nếu không chắc phiên bản thì nói rõ. Dự án nhiều file thì nêu cây thư mục trước, kèm lệnh cài đặt và chạy.';
+
+  // Chèn bộ bắt lỗi vào trang chạy thử
+  const spy = '<script>(()=>{const s=m=>parent.postMessage({duckErr:String(m)},"*");addEventListener("error",e=>s(e.message+(e.lineno?" (dòng "+e.lineno+")":"")));addEventListener("unhandledrejection",e=>s(e.reason));const c=console.error;console.error=(...a)=>{s(a.join(" "));c(...a)}})()<\/script>';
+  const withSpy = doc => /<head[^>]*>|<!doctype[^>]*>/i.test(doc) ? doc.replace(/<head[^>]*>|<!doctype[^>]*>/i, m => m + spy) : spy + doc;
+
+  // 2. Trình sửa code: sửa, chạy, bắt lỗi, nhờ Duckie sửa
+  function editor(source, lang, name) {
+    const d = el('dialog', { className: 'ide' }), bar = el('div', { className: 'bar2' }), grid = el('div', { className: 'grid' });
+    const ta = el('textarea', { value: source, spellcheck: false }), err = el('div', { className: 'err' });
+    const frame = el('iframe', { title: 'Kết quả' });
+    frame.setAttribute('sandbox', 'allow-scripts');
+    const canRun = RUN.includes(lang);
+    const errors = [];
+    const onMsg = e => {
+      if (e.source !== frame.contentWindow || !e.data?.duckErr || errors.length >= 20) return;
+      errors.push(e.data.duckErr.slice(0, 500));
+      err.textContent = errors.join('\n');
+    };
+    const run = () => { errors.length = 0; err.textContent = ''; frame.srcdoc = withSpy(runDoc(ta.value, lang)); };
+    const fix = () => {
+      if (busy) return;
+      const problem = errors.length ? 'Lỗi khi chạy:\n' + errors.join('\n') : 'Hãy tìm và sửa lỗi.';
+      const extra = prompt('Mô tả thêm (có thể bỏ trống):') || '';
+      $('text').value = problem + '\n' + extra + '\n\n```' + lang + '\n' + ta.value + '\n```\nNêu nguyên nhân rồi trả lại toàn bộ file đã sửa.';
+      d.close();
+      send();
+    };
+    ta.onkeydown = e => {
+      if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); }
+      if (canRun && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
+    };
+    if (canRun) bar.append(btn('▶ Chạy (Ctrl+Enter)', run));
+    bar.append(btn('Nhờ Duckie sửa', fix), btn('Tải file', () => {
+      const a = el('a', { href: URL.createObjectURL(new Blob([ta.value])), download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }), btn('Đóng', () => d.close()));
+    grid.append(ta);
+    if (canRun) grid.append(frame); else grid.style.gridTemplate = '1fr/1fr';
+    d.append(bar, grid, err);
+    d.onclose = () => { removeEventListener('message', onMsg); d.remove(); };
+    addEventListener('message', onMsg);
+    document.body.append(d);
+    d.showModal();
+    if (canRun) run();
+  }
+
+  const oldRender = window.render;
+  window.render = (box, text, live = false) => {
+    oldRender(box, text, live);
+    if (live) return;
+    const parts = text.split('```').filter((_, i) => i % 2);
+    box.querySelectorAll('.code').forEach((block, i) => {
+      const code = parts[i].replace(/^[\w+#-]*\n/, '').replace(/\n$/, '');
+      const lang = parts[i].match(/^([\w+#-]*)\n/)?.[1].toLowerCase() || 'txt';
+      block.querySelector('.ch').append(btn('Sửa code', () => editor(code, lang, fileName(code, lang)), 'copy'));
+    });
+  };
+
+  // 3. Gửi cả thư mục dự án (bỏ qua thư viện, file build, file bí mật)
+  const input = el('input', { type: 'file', hidden: true, webkitdirectory: true });
+  const skip = /(^|\/)(node_modules|\.git|dist|build|\.next|vendor|__pycache__|venv|\.venv)\/|(^|\/)\.env|lock\.(json|yaml)$|\.min\./i;
+  const okExt = /\.(html|css|js|ts|jsx|tsx|vue|py|java|c|cpp|h|cs|go|rs|php|rb|swift|kt|sh|sql|json|yml|yaml|toml|md|txt)$/i;
+  input.onchange = async () => {
+    const files = [...input.files].filter(f => !skip.test(f.webkitRelativePath) && okExt.test(f.name) && f.size < 200000);
+    input.value = '';
+    if (!files.length) return alert('Không thấy file code nào trong thư mục.');
+    let out = 'Cây file:\n' + files.map(f => f.webkitRelativePath).join('\n') + '\n', count = 0;
+    for (const f of files) {
+      const part = '\n=== ' + f.webkitRelativePath + ' ===\n' + await f.text();
+      if (out.length + part.length > LIMIT) continue;
+      out += part; count++;
+    }
+    setFiles([]);
+    await addFiles([new File([out], 'du-an.txt')]);
+    if (count < files.length) alert('Chỉ gửi được nội dung ' + count + '/' + files.length + ' file do giới hạn độ dài.');
+  };
+  document.body.append(input);
+  $('attach').after(btn('📁 Thư mục', () => input.click()), btn('⌨ Trình sửa', () => editor('<!doctype html>\n<h1>Xin chào</h1>\n', 'html', 'index.html')));
+
+  // 4. Thêm thao tác nhanh
+  const actions = {
+    'Review': 'Review code này như một senior: liệt kê vấn đề theo mức độ nghiêm trọng và đưa bản sửa.',
+    'Bảo mật': 'Kiểm tra lỗ hổng bảo mật trong code của tôi và vá lại.',
+    'Đổi ngôn ngữ': 'Chuyển code này sang ngôn ngữ [ghi ngôn ngữ], giữ nguyên hành vi.',
+    'Viết README': 'Viết README.md cho dự án này: mô tả, cài đặt, cách dùng.'
+  };
+  for (const [name, request] of Object.entries(actions)) {
+    $('qa').append(btn(name, () => {
+      if (busy) return;
+      $('text').value = request + ($('text').value.trim() ? '\n\n' + $('text').value.trim() : '');
+      $('text').focus();
+      ctxInfo();
+    }));
+  }
+
+  document.querySelector('#cfg summary').textContent = 'Cài đặt API (bản 36)';
+  if (!busy) open_(current);
+})();
+</script>
 </body>
 </html>
