@@ -1519,5 +1519,35 @@ dialog.ide[open]{display:flex;flex-direction:column;gap:8px}
   if (!busy) open_(current);
 })();
 </script>
+
+<style>
+/* Đồng bộ phần thêm mới với giao diện gốc */
+#sq{border-radius:999px;padding:8px 14px;font-size:14px}
+.edit{border:0;background:none;padding:0 4px;margin-top:2px;opacity:.6;color:var(--soft)}
+@media(hover:hover){.m.user .edit{opacity:0}.m.user:hover .edit,.m.user .edit:focus-visible{opacity:.9}}
+dialog.ide,dialog.pv{border-radius:26px;padding:14px;box-shadow:0 24px 60px rgb(60 40 0/.28)}
+dialog.ide::backdrop,dialog.pv::backdrop{background:rgb(40 30 10/.38);backdrop-filter:blur(6px)}
+.ide .bar2 button,.pv button{font-size:13px;padding:6px 14px}
+.ide .bar2 button:first-child{background:var(--me);color:var(--meink);border:0;font-weight:800}
+</style>
+<script>
+(() => {
+  // Thay emoji bằng icon nét cùng kiểu với các nút gốc
+  const icons = {
+    'Nói': '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    'Thư mục': '<path d="M3 6h6l2 2h10v11H3z"/>',
+    'Trình sửa': '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>'
+  };
+  document.querySelectorAll('.tools button').forEach(b => {
+    const name = Object.keys(icons).find(k => b.textContent.endsWith(k));
+    if (!name) return;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + icons[name] + '</svg>';
+    b.textContent = name;
+    b.dataset.i = name;
+    b.style.setProperty('--i', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+  });
+  document.querySelector('#cfg summary').textContent = 'Cài đặt API (bản 37)';
+})();
+</script>
 </body>
 </html>
